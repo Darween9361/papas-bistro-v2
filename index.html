@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papa's Bistro - Crafting Celebrations Since 2000</title>
+  <link rel="icon" href="assets/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// BRAND TOKENS
+const c = {
+  wine: "#5C110B",
+  wineDeep: "#3A0A07",
+  gold: "#BAAE99",
+  goldMuted: "#9E9484",
+  tan: "#B0A590",
+  cream: "#ECE6D9",
+  parchment: "#F7F4EF",
+  ink: "#1A1714",
+  inkSoft: "#2E2A25",
+  warm: "#D4C9B8",
+};
+
+// SCROLL-TRIGGERED FADE
+function useFade(opts = {}) {
+  const ref = useRef(null);
+  const [vis, setVis] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ob = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVis(true); ob.unobserve(el); } }, { threshold: 0.12, ...opts });
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, []);
+  return [ref, vis];
+}
+
+function FadeIn({ children, delay = 0, direction = "up", style = {}, className = "" }) {
+  const [ref, vis] = useFade();
+  const dirs = { up: "translateY(50px)", down: "translateY(-50px)", left: "translateX(60px)", right: "translateX(-60px)", none: "none" };
+  return (
+    <div ref={ref} className={className} style={{
+      opacity: vis ? 1 : 0,
+      transform: vis ? "translate(0,0)" : dirs[direction],
+      transition: `opacity 1s cubic-bezier(0.22,1,0.36,1) ${delay}s, transform 1s cubic-bezier(0.22,1,0.36,1) ${delay}s`,
+      ...style,
+    }}>{children}</div>
+  );
+}
+
+// HORIZONTAL MARQUEE
+function Marquee({ items, speed = 30 }) {
+  return (
+    <div style={{ overflow: "hidden", whiteSpace: "nowrap", padding: "20px 0" }}>
+      <div style={{ display: "inline-block", animation: `marquee ${speed}s linear infinite` }}>
+        {[...items, ...items].map((t, i) => (
+          <span key={i} style={{
+            fontFamily: "'Playfair Display', serif", fontSize: "clamp(14px, 2vw, 18px)",
+            fontWeight: 400, color: c.goldMuted, letterSpacing: 4, textTransform: "uppercase",
+            margin: "0 40px", fontStyle: i % 2 === 0 ? "normal" : "italic",
+          }}>{t}<span style={{ margin: "0 40px", color: c.gold, fontSize: 8, verticalAlign: "middle" }}>{"\u25C6"}</span></span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// TOP NAV
+function TopNav({ past }) {
+  const [open, setOpen] = useState(false);
+  const navLinks = ["Story", "Events", "Cuisine", "Moments", "Reach Us"];
+  const anchors = ["#story", "#events", "#cuisine", "#moments", "#reach"];
+
+  return (
+    <header style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 999,
+      transition: "all 0.6s cubic-bezier(0.22,1,0.36,1)",
+      background: past ? "rgba(26,23,20,0.95)" : "transparent",
+      backdropFilter: past ? "blur(16px)" : "none",
+    }}>
+      <div style={{
+        maxWidth: 1400, margin: "0 auto", padding: past ? "14px 40px" : "28px 40px",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        transition: "padding 0.6s ease",
+      }}>
+        <a href="#top" style={{ textDecoration: "none", display: "flex", alignItems: "baseline", gap: 6 }}>
+          <span style={{
+            fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700,
+            color: c.gold, fontStyle: "italic",
+          }}>P</span>
+          <span style={{
+            fontFamily: "'Cormorant', serif", fontSize: 13, letterSpacing: 5,
+            textTransform: "uppercase", color: c.warm, fontWeight: 400,
+          }}>apa's Bistro</span>
+        </a>
+
+        <div className="desk-nav" style={{ display: "flex", alignItems: "center", gap: 36 }}>
+          {navLinks.map((l, i) => (
+            <a key={l} href={anchors[i]} style={{
+              textDecoration: "none", fontFamily: "'Cormorant', serif", fontSize: 14,
+              letterSpacing: 3, textTransform: "uppercase", color: c.warm, fontWeight: 400,
+              transition: "color 0.3s", position: "relative",
+            }}
+              onMouseEnter={e => e.target.style.color = c.gold}
+              onMouseLeave={e => e.target.style.color = c.warm}
+            >{l}</a>
+          ))}
+        </div>
+
+        <button className="mob-toggle" onClick={() => setOpen(!open)} style={{
+          display: "none", background: "none", border: "none", cursor: "pointer",
+          width: 32, height: 32, position: "relative",
+        }}>
+          <span style={{ position: "absolute", left: 4, width: 24, height: 1.5, background: c.gold, top: open ? 15 : 10, transform: open ? "rotate(45deg)" : "none", transition: "all 0.3s" }} />
+          <span style={{ position: "absolute", left: 4, width: 24, height: 1.5, background: c.gold, top: 15, opacity: open ? 0 : 1, transition: "all 0.3s" }} />
+          <span style={{ position: "absolute", left: 4, width: 24, height: 1.5, background: c.gold, top: open ? 15 : 20, transform: open ? "rotate(-45deg)" : "none", transition: "all 0.3s" }} />
+        </button>
+      </div>
+
+      <div style={{
+        maxHeight: open ? 320 : 0, overflow: "hidden", transition: "max-height 0.5s ease",
+        background: "rgba(26,23,20,0.98)",
+      }}>
+        <div style={{ padding: "8px 40px 28px", display: "flex", flexDirection: "column", gap: 18 }}>
+          {navLinks.map((l, i) => (
+            <a key={l} href={anchors[i]} onClick={() => setOpen(false)} style={{
+              textDecoration: "none", fontFamily: "'Cormorant', serif", fontSize: 18,
+              letterSpacing: 3, textTransform: "uppercase", color: c.cream, fontWeight: 400,
+            }}>{l}</a>
+          ))}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// HERO
+function HeroSection() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { requestAnimationFrame(() => setTimeout(() => setReady(true), 200)); }, []);
+
+  return (
+    <section id="top" style={{
+      position: "relative", height: "100vh", minHeight: 600, overflow: "hidden",
+      background: c.ink, display: "flex", alignItems: "flex-end",
+    }}>
+      <div style={{
+        position: "absolute", inset: 0,
+        backgroundImage: "url(assets/images/slider/1.jpg)",
+        backgroundSize: "cover", backgroundPosition: "center 40%",
+        filter: "brightness(0.3) contrast(1.1) saturate(0.7)",
+        transform: ready ? "scale(1)" : "scale(1.1)",
+        transition: "transform 3s cubic-bezier(0.22,1,0.36,1)",
+      }} />
+
+      <div style={{
+        position: "absolute", inset: 0, opacity: 0.04, mixBlendMode: "overlay",
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+      }} />
+
+      <div style={{
+        position: "absolute", inset: 0,
+        background: "linear-gradient(0deg, rgba(26,23,20,1) 0%, rgba(26,23,20,0.4) 40%, transparent 70%)",
+      }} />
+
+      <div style={{
+        position: "relative", zIndex: 2, padding: "0 clamp(24px, 5vw, 80px) 80px",
+        maxWidth: 750,
+      }}>
+        <div style={{
+          width: 60, height: 1, background: c.gold, marginBottom: 28,
+          opacity: ready ? 1 : 0, transform: ready ? "scaleX(1)" : "scaleX(0)",
+          transformOrigin: "left", transition: "all 1.2s ease 0.4s",
+        }} />
+        <h1 style={{
+          fontFamily: "'Playfair Display', serif", fontWeight: 400,
+          fontSize: "clamp(40px, 6.5vw, 78px)", lineHeight: 1.05, color: c.cream,
+          margin: 0, letterSpacing: -1,
+          opacity: ready ? 1 : 0, transform: ready ? "translateY(0)" : "translateY(40px)",
+          transition: "all 1.2s cubic-bezier(0.22,1,0.36,1) 0.5s",
+        }}>
+          Crafting<br />Celebrations<br />
+          <span style={{ fontStyle: "italic", color: c.gold }}>Since 2000</span>
+        </h1>
+        <p style={{
+          fontFamily: "'Cormorant', serif", fontSize: "clamp(17px, 2vw, 21px)",
+          color: c.warm, lineHeight: 1.7, marginTop: 24, maxWidth: 480, fontWeight: 300,
+          opacity: ready ? 1 : 0, transform: ready ? "translateY(0)" : "translateY(30px)",
+          transition: "all 1s cubic-bezier(0.22,1,0.36,1) 0.8s",
+        }}>
+          Luxury catering rooted in tradition. Weddings, quinceañeras, corporate gatherings — every detail, every flavor, unforgettable.
+        </p>
+        <div style={{
+          display: "flex", gap: 20, marginTop: 40,
+          opacity: ready ? 1 : 0, transition: "opacity 1s ease 1.2s",
+        }}>
+          <a href="#reach" style={{
+            textDecoration: "none", fontFamily: "'Cormorant', serif", fontSize: 13,
+            letterSpacing: 3, textTransform: "uppercase", fontWeight: 600,
+            background: c.gold, color: c.wine, padding: "15px 36px", borderRadius: 0,
+            transition: "all 0.4s",
+          }}
+            onMouseEnter={e => { e.target.style.background = c.cream; e.target.style.transform = "translateY(-2px)"; }}
+            onMouseLeave={e => { e.target.style.background = c.gold; e.target.style.transform = "none"; }}
+          >Book a Consultation</a>
+          <a href="#cuisine" style={{
+            textDecoration: "none", fontFamily: "'Cormorant', serif", fontSize: 13,
+            letterSpacing: 3, textTransform: "uppercase", fontWeight: 400,
+            color: c.gold, padding: "15px 0",
+            borderBottom: `1px solid ${c.gold}`, transition: "all 0.3s",
+          }}
+            onMouseEnter={e => e.target.style.color = c.cream}
+            onMouseLeave={e => e.target.style.color = c.gold}
+          >View Menu</a>
+        </div>
+      </div>
+
+      <div style={{
+        position: "absolute", right: 40, top: "50%", transform: "translateY(-50%) rotate(90deg)",
+        fontFamily: "'Cormorant', serif", fontSize: 11, letterSpacing: 6, textTransform: "uppercase",
+        color: c.goldMuted, opacity: ready ? 0.5 : 0, transition: "opacity 1.5s ease 1.5s",
+        whiteSpace: "nowrap",
+      }} className="side-text">
+        Gaithersburg, Maryland · (301) 768-1794
+      </div>
+    </section>
+  );
+}
+
+// STORY
+function StorySection() {
+  return (
+    <section id="story" style={{ background: c.parchment, overflow: "hidden" }}>
+      <div style={{ borderBottom: `1px solid rgba(186,174,153,0.25)`, borderTop: `1px solid rgba(186,174,153,0.25)` }}>
+        <Marquee items={["Weddings", "Quinceañeras", "Corporate", "Private Events", "Box Lunches", "Celebrations"]} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: 700 }} className="split-grid">
+        <FadeIn direction="right" style={{ position: "relative", overflow: "hidden" }}>
+          <img
+            src="assets/images/gallery/specialevents.jpg"
+            alt="Chef preparing food"
+            style={{ width: "100%", height: "100%", objectFit: "cover", minHeight: 500 }}
+          />
+          <div style={{
+            position: "absolute", inset: 0,
+            background: "linear-gradient(135deg, rgba(92,17,11,0.15) 0%, transparent 60%)",
+          }} />
+        </FadeIn>
+
+        <div style={{
+          display: "flex", flexDirection: "column", justifyContent: "center",
+          padding: "80px clamp(32px, 5vw, 80px)",
+        }}>
+          <FadeIn delay={0.2}>
+            <div style={{ width: 40, height: 1, background: c.gold, marginBottom: 24 }} />
+            <span style={{
+              fontFamily: "'Cormorant', serif", fontSize: 12, letterSpacing: 5,
+              textTransform: "uppercase", color: c.goldMuted,
+            }}>Our Story</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(30px, 3.5vw, 52px)",
+              fontWeight: 400, color: c.wine, lineHeight: 1.15, margin: "20px 0 32px",
+              letterSpacing: -0.5,
+            }}>
+              Born from a love of<br /><em>gathering & feasting</em>
+            </h2>
+          </FadeIn>
+
+          <FadeIn delay={0.35}>
+            <p style={{
+              fontFamily: "'Cormorant', serif", fontSize: 18, lineHeight: 1.85,
+              color: c.inkSoft, marginBottom: 24, maxWidth: 520,
+            }}>
+              For over 26 years, Papa's Bistro has transformed ordinary occasions into extraordinary celebrations. We believe every event — from an intimate family dinner to a grand wedding reception — deserves culinary artistry and meticulous care.
+            </p>
+            <p style={{
+              fontFamily: "'Cormorant', serif", fontSize: 18, lineHeight: 1.85,
+              color: c.inkSoft, marginBottom: 40, maxWidth: 520,
+            }}>
+              Our roots run deep in the traditions of home cooking elevated to fine dining. We partner with local venues and vendors to ensure your event is nothing short of spectacular.
+            </p>
+          </FadeIn>
+
+          <FadeIn delay={0.5}>
+            <div style={{ display: "flex", gap: 48 }}>
+              {[
+                { num: "26+", label: "Years" },
+                { num: "5K+", label: "Events" },
+                { num: "100%", label: "Dedication" },
+              ].map(s => (
+                <div key={s.label}>
+                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 36, fontWeight: 400, color: c.wine }}>{s.num}</div>
+                  <div style={{ fontFamily: "'Cormorant', serif", fontSize: 12, letterSpacing: 3, textTransform: "uppercase", color: c.goldMuted, marginTop: 4 }}>{s.label}</div>
+                </div>
+              ))}
+            </div>
+          </FadeIn>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// EVENTS
+function EventsSection() {
+  const events = [
+    {
+      title: "Weddings",
+      tagline: "A day you'll remember forever",
+      img: "assets/images/gallery/receptionwedding.jpg",
+      text: "From intimate ceremonies to grand receptions, our culinary team creates flavors that mirror the beauty of your love story.",
+    },
+    {
+      title: "Quinceañeras",
+      tagline: "Turn your dreams into reality",
+      img: "assets/images/gallery/party.jpg",
+      text: "This milestone deserves the most exquisite presentation. Let us create a celebration as vibrant as the guest of honor.",
+    },
+    {
+      title: "Corporate",
+      tagline: "Elevate your business events",
+      img: "assets/images/gallery/lunchbox.jpg",
+      text: "Executive box lunches, hot buffets, boardroom breakfasts — professional catering that impresses clients and teams alike.",
+    },
+    {
+      title: "Special Events",
+      tagline: "Make it unforgettable",
+      img: "assets/images/gallery/champagne.jpg",
+      text: "Birthdays, anniversaries, reunions — whatever the celebration, we bring the same standard of excellence to every plate.",
+    },
+  ];
+
+  return (
+    <section id="events" style={{
+      background: c.ink, padding: "120px 0", position: "relative",
+      backgroundImage: "radial-gradient(ellipse at 30% 0%, rgba(92,17,11,0.2) 0%, transparent 50%)",
+    }}>
+      <div style={{ maxWidth: 1300, margin: "0 auto", padding: "0 clamp(24px, 5vw, 60px)" }}>
+        <FadeIn>
+          <div style={{ marginBottom: 80 }}>
+            <div style={{ width: 40, height: 1, background: c.gold, marginBottom: 24 }} />
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 56px)",
+              fontWeight: 400, color: c.cream, lineHeight: 1.1, margin: 0,
+            }}>
+              We cater to<br /><em style={{ color: c.gold }}>your moment</em>
+            </h2>
+          </div>
+        </FadeIn>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24 }} className="events-grid">
+          {events.map((ev, i) => (
+            <FadeIn key={ev.title} delay={i * 0.12} style={{ marginTop: i % 2 === 1 ? 60 : 0 }} className="event-card-offset">
+              <div
+                style={{
+                  position: "relative", overflow: "hidden", borderRadius: 2,
+                  background: c.inkSoft, cursor: "pointer",
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.querySelector("img").style.transform = "scale(1.05)";
+                  e.currentTarget.querySelector(".ev-line").style.width = "60px";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.querySelector("img").style.transform = "scale(1)";
+                  e.currentTarget.querySelector(".ev-line").style.width = "30px";
+                }}
+              >
+                <div style={{ overflow: "hidden", height: 300 }}>
+                  <img src={ev.img} alt={ev.title} style={{
+                    width: "100%", height: "100%", objectFit: "cover",
+                    transition: "transform 0.8s cubic-bezier(0.22,1,0.36,1)",
+                  }} />
+                </div>
+                <div style={{ padding: "32px 32px 36px" }}>
+                  <div className="ev-line" style={{ width: 30, height: 1, background: c.gold, marginBottom: 16, transition: "width 0.5s ease" }} />
+                  <h3 style={{
+                    fontFamily: "'Playfair Display', serif", fontSize: 26, fontWeight: 400,
+                    color: c.cream, margin: "0 0 6px",
+                  }}>{ev.title}</h3>
+                  <span style={{
+                    fontFamily: "'Cormorant', serif", fontSize: 14, fontStyle: "italic",
+                    color: c.gold, letterSpacing: 1,
+                  }}>{ev.tagline}</span>
+                  <p style={{
+                    fontFamily: "'Cormorant', serif", fontSize: 16, color: c.warm,
+                    lineHeight: 1.7, marginTop: 16, opacity: 0.75,
+                  }}>{ev.text}</p>
+                </div>
+              </div>
+            </FadeIn>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// CUISINE
+function CuisineSection() {
+  const scrollRef = useRef(null);
+  const categories = [
+    {
+      cat: "Breakfast",
+      dishes: [
+        "Continental Breakfast", "All American Country", "Papa's Breakfast Burrito Bar",
+        "Latino Style Breakfast", "The New Yorker", "Healthy Breakfast Bar",
+      ],
+    },
+    {
+      cat: "Hot Entrées",
+      dishes: [
+        "Rosemary Rotisserie Chicken", "Herb Prime Rib", "Mediterranean Stuffed Chicken",
+        "Tuscan Grilled Chicken", "Chicken Fettuccine Alfredo", "Charbroiled Flank Steak",
+      ],
+    },
+    {
+      cat: "Seafood",
+      dishes: [
+        "Florentine Salmon", "Maryland Crab Cakes", "Tequila Shrimp",
+        "Grilled Wasabi Salmon", "Stuffed Tilapia with Crab", "Shrimp Pesto Linguini",
+      ],
+    },
+    {
+      cat: "Sandwiches & Wraps",
+      dishes: [
+        "Bistro Chicken on Focaccia", "Caribbean Jerk Chicken", "The Italian Hero",
+        "Bistro Colorado", "Southwestern Wrap", "Caesar Chicken Wrap",
+      ],
+    },
+    {
+      cat: "Gourmet Salads",
+      dishes: [
+        "Gorgonzola & Pear Salad", "Papa's Caesar Salad", "Greek Salad",
+        "Oriental Sesame Salad", "Capital Cobb", "Caribbean Chicken & Fruit",
+      ],
+    },
+  ];
+
+  return (
+    <section id="cuisine" style={{ background: c.parchment, padding: "120px 0", overflow: "hidden" }}>
+      <div style={{ padding: "0 clamp(24px, 5vw, 80px)", maxWidth: 1300, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 60, flexWrap: "wrap", gap: 20 }}>
+            <div>
+              <div style={{ width: 40, height: 1, background: c.gold, marginBottom: 24 }} />
+              <h2 style={{
+                fontFamily: "'Playfair Display', serif", fontSize: "clamp(30px, 3.5vw, 52px)",
+                fontWeight: 400, color: c.wine, lineHeight: 1.15, margin: 0,
+              }}>
+                The <em>Cuisine</em>
+              </h2>
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => scrollRef.current?.scrollBy({ left: -360, behavior: "smooth" })} style={{
+                width: 48, height: 48, border: `1px solid ${c.gold}`, background: "transparent",
+                color: c.wine, fontSize: 20, cursor: "pointer", borderRadius: 0, fontFamily: "serif",
+                transition: "all 0.3s",
+              }}
+                onMouseEnter={e => { e.target.style.background = c.gold; e.target.style.color = c.wine; }}
+                onMouseLeave={e => { e.target.style.background = "transparent"; e.target.style.color = c.wine; }}
+              >{"\u2190"}</button>
+              <button onClick={() => scrollRef.current?.scrollBy({ left: 360, behavior: "smooth" })} style={{
+                width: 48, height: 48, border: `1px solid ${c.gold}`, background: c.gold,
+                color: c.wine, fontSize: 20, cursor: "pointer", borderRadius: 0, fontFamily: "serif",
+                transition: "all 0.3s",
+              }}>{"\u2192"}</button>
+            </div>
+          </div>
+        </FadeIn>
+      </div>
+
+      <div ref={scrollRef} style={{
+        display: "flex", gap: 28, overflowX: "auto", scrollSnapType: "x mandatory",
+        padding: "0 clamp(24px, 5vw, 80px) 20px", scrollbarWidth: "none",
+      }} className="h-scroll">
+        {categories.map((cat, ci) => (
+          <FadeIn key={cat.cat} delay={ci * 0.08} direction="left" style={{
+            minWidth: 340, maxWidth: 380, flex: "0 0 auto", scrollSnapAlign: "start",
+          }}>
+            <div style={{
+              background: c.wine, borderRadius: 2, padding: "40px 32px", height: "100%",
+              display: "flex", flexDirection: "column",
+              backgroundImage: `linear-gradient(160deg, rgba(92,17,11,1) 0%, rgba(58,10,7,1) 100%)`,
+            }}>
+              <span style={{
+                fontFamily: "'Cormorant', serif", fontSize: 11, letterSpacing: 4,
+                textTransform: "uppercase", color: c.gold, fontWeight: 600,
+              }}>Category</span>
+              <h3 style={{
+                fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 400,
+                color: c.cream, margin: "8px 0 28px", lineHeight: 1.2,
+              }}>{cat.cat}</h3>
+              <div style={{ width: 30, height: 1, background: c.gold, marginBottom: 24 }} />
+              {cat.dishes.map((d, di) => (
+                <div key={di} style={{
+                  fontFamily: "'Cormorant', serif", fontSize: 16, color: c.warm,
+                  padding: "12px 0",
+                  borderBottom: di < cat.dishes.length - 1 ? "1px solid rgba(186,174,153,0.12)" : "none",
+                  lineHeight: 1.4,
+                }}>{d}</div>
+              ))}
+            </div>
+          </FadeIn>
+        ))}
+      </div>
+
+      <div style={{ padding: "40px clamp(24px, 5vw, 80px) 0", maxWidth: 1300, margin: "0 auto" }}>
+        <FadeIn>
+          <p style={{
+            fontFamily: "'Cormorant', serif", fontSize: 16, color: c.goldMuted,
+            fontStyle: "italic", textAlign: "center",
+          }}>
+            Prices vary by event size and customization · Contact us for a personalized proposal
+          </p>
+        </FadeIn>
+      </div>
+    </section>
+  );
+}
+
+// TESTIMONIAL BAND
+function TestimonialBand() {
+  const quotes = [
+    { text: "The food was incredible as well as the service, the attention to detail was impeccable. They went above and beyond to make sure my daughter had the day of her life.", author: "Rian M.", event: "Quinceañera" },
+    { text: "I was referred by my wedding planner and was very impressed. The food and service were wonderful and the price was fairly reasonable. My sister-in-law is using them too!", author: "Laura M.", event: "Wedding" },
+  ];
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setActive(p => (p + 1) % quotes.length), 6000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <section style={{
+      background: c.wine, padding: "100px clamp(24px, 5vw, 80px)",
+      backgroundImage: "radial-gradient(circle at 80% 50%, rgba(186,174,153,0.06) 0%, transparent 50%)",
+      position: "relative", overflow: "hidden",
+    }}>
+      <div style={{
+        position: "absolute", top: 20, left: "clamp(24px, 5vw, 80px)",
+        fontFamily: "'Playfair Display', serif", fontSize: 200, color: "rgba(186,174,153,0.06)",
+        lineHeight: 1, userSelect: "none",
+      }}>"</div>
+
+      <div style={{ maxWidth: 800, margin: "0 auto", textAlign: "center", position: "relative", zIndex: 1 }}>
+        <FadeIn>
+          <span style={{
+            fontFamily: "'Cormorant', serif", fontSize: 12, letterSpacing: 5,
+            textTransform: "uppercase", color: c.gold,
+          }}>What Our Clients Say</span>
+        </FadeIn>
+
+        {quotes.map((q, i) => (
+          <div key={i} style={{
+            opacity: active === i ? 1 : 0,
+            position: active === i ? "relative" : "absolute",
+            top: 0, left: 0, right: 0,
+            transform: active === i ? "translateY(0)" : "translateY(20px)",
+            transition: "all 0.8s ease",
+            pointerEvents: active === i ? "auto" : "none",
+          }}>
+            <p style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(20px, 2.5vw, 28px)",
+              fontWeight: 400, fontStyle: "italic", color: c.cream,
+              lineHeight: 1.6, margin: "32px 0",
+            }}>"{q.text}"</p>
+            <div style={{ fontFamily: "'Cormorant', serif", fontSize: 14, letterSpacing: 3, textTransform: "uppercase", color: c.gold }}>
+              {q.author} <span style={{ color: c.goldMuted }}>· {q.event}</span>
+            </div>
+          </div>
+        ))}
+
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 40 }}>
+          {quotes.map((_, i) => (
+            <button key={i} onClick={() => setActive(i)} style={{
+              width: active === i ? 32 : 8, height: 3, border: "none", borderRadius: 0,
+              background: active === i ? c.gold : "rgba(186,174,153,0.3)",
+              cursor: "pointer", transition: "all 0.5s ease", padding: 0,
+            }} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// MOMENTS GALLERY
+function MomentsSection() {
+  const imgs = [
+    { src: "assets/images/gallery/steak.jpg", h: 380 },
+    { src: "assets/images/gallery/crabcakes.jpg", h: 260 },
+    { src: "assets/images/gallery/salmon.jpg", h: 320 },
+    { src: "assets/images/gallery/weddingcake.jpg", h: 260 },
+    { src: "assets/images/gallery/dec.jpg", h: 340 },
+    { src: "assets/images/gallery/fajitas.jpg", h: 280 },
+  ];
+
+  return (
+    <section id="moments" style={{ background: c.ink, padding: "120px clamp(24px, 5vw, 60px)" }}>
+      <div style={{ maxWidth: 1300, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{ textAlign: "center", marginBottom: 60 }}>
+            <div style={{ width: 40, height: 1, background: c.gold, margin: "0 auto 24px" }} />
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(30px, 3.5vw, 48px)",
+              fontWeight: 400, color: c.cream, margin: 0,
+            }}>Captured <em style={{ color: c.gold }}>Moments</em></h2>
+          </div>
+        </FadeIn>
+
+        <div style={{ columns: 3, columnGap: 16 }} className="masonry-grid">
+          {imgs.map((img, i) => (
+            <FadeIn key={i} delay={i * 0.08}>
+              <div style={{
+                breakInside: "avoid", marginBottom: 16, overflow: "hidden", borderRadius: 2,
+              }}>
+                <img src={img.src} alt="Event moment" style={{
+                  width: "100%", height: img.h, objectFit: "cover", display: "block",
+                  transition: "transform 0.7s cubic-bezier(0.22,1,0.36,1), filter 0.5s ease",
+                  cursor: "pointer", filter: "saturate(0.85)",
+                }}
+                  onMouseEnter={e => { e.target.style.transform = "scale(1.04)"; e.target.style.filter = "saturate(1)"; }}
+                  onMouseLeave={e => { e.target.style.transform = "scale(1)"; e.target.style.filter = "saturate(0.85)"; }}
+                />
+              </div>
+            </FadeIn>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// CONTACT
+function ReachSection() {
+  return (
+    <section id="reach" style={{ background: c.parchment, padding: "120px clamp(24px, 5vw, 60px)" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "5fr 6fr", gap: 80, alignItems: "start" }} className="reach-grid">
+          <FadeIn>
+            <div>
+              <div style={{ width: 40, height: 1, background: c.gold, marginBottom: 24 }} />
+              <h2 style={{
+                fontFamily: "'Playfair Display', serif", fontSize: "clamp(30px, 3.5vw, 48px)",
+                fontWeight: 400, color: c.wine, lineHeight: 1.15, margin: "0 0 28px",
+              }}>
+                Let's plan<br />something <em>beautiful</em>
+              </h2>
+              <p style={{
+                fontFamily: "'Cormorant', serif", fontSize: 18, color: c.inkSoft,
+                lineHeight: 1.8, marginBottom: 40,
+              }}>
+                Every great event starts with a conversation. Tell us your vision and we'll bring it to life with flavors, presentation, and service that exceed your expectations.
+              </p>
+
+              {[
+                { label: "Call Us", val: "(301) 768-1794" },
+                { label: "Email", val: "orders@papasbistroc.com" },
+                { label: "Hours", val: "Mon\u2013Fri 9am\u20135pm · Weekends by appointment" },
+              ].map(item => (
+                <div key={item.label} style={{ marginBottom: 24 }}>
+                  <div style={{ fontFamily: "'Cormorant', serif", fontSize: 11, letterSpacing: 4, textTransform: "uppercase", color: c.goldMuted, marginBottom: 4 }}>{item.label}</div>
+                  <div style={{ fontFamily: "'Cormorant', serif", fontSize: 19, color: c.wine }}>{item.val}</div>
+                </div>
+              ))}
+
+              <div style={{ display: "flex", gap: 14, marginTop: 32 }}>
+                {["Fb", "Ig", "Pi"].map(s => (
+                  <div key={s} style={{
+                    width: 42, height: 42, border: `1px solid ${c.gold}`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontFamily: "'Cormorant', serif", fontSize: 13, color: c.wine,
+                    cursor: "pointer", transition: "all 0.3s",
+                  }}
+                    onMouseEnter={e => { e.target.style.background = c.gold; }}
+                    onMouseLeave={e => { e.target.style.background = "transparent"; }}
+                  >{s}</div>
+                ))}
+              </div>
+            </div>
+          </FadeIn>
+
+          <FadeIn delay={0.2}>
+            <div style={{
+              background: c.wine, padding: "48px 40px", borderRadius: 2,
+              backgroundImage: `linear-gradient(160deg, ${c.wine} 0%, ${c.wineDeep} 100%)`,
+            }}>
+              <h3 style={{
+                fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 400,
+                color: c.cream, margin: "0 0 32px",
+              }}>Request a Proposal</h3>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-2col">
+                {["First Name", "Last Name"].map(p => (
+                  <input key={p} type="text" placeholder={p} style={{
+                    width: "100%", padding: "14px 0", background: "transparent",
+                    border: "none", borderBottom: "1px solid rgba(186,174,153,0.3)",
+                    fontFamily: "'Cormorant', serif", fontSize: 16, color: c.cream,
+                    outline: "none", boxSizing: "border-box", transition: "border-color 0.3s",
+                  }}
+                    onFocus={e => e.target.style.borderBottomColor = c.gold}
+                    onBlur={e => e.target.style.borderBottomColor = "rgba(186,174,153,0.3)"}
+                  />
+                ))}
+              </div>
+
+              {["Email Address", "Phone Number"].map(p => (
+                <input key={p} type="text" placeholder={p} style={{
+                  width: "100%", padding: "14px 0", marginTop: 16, background: "transparent",
+                  border: "none", borderBottom: "1px solid rgba(186,174,153,0.3)",
+                  fontFamily: "'Cormorant', serif", fontSize: 16, color: c.cream,
+                  outline: "none", boxSizing: "border-box", transition: "border-color 0.3s",
+                }}
+                  onFocus={e => e.target.style.borderBottomColor = c.gold}
+                  onBlur={e => e.target.style.borderBottomColor = "rgba(186,174,153,0.3)"}
+                />
+              ))}
+
+              <select style={{
+                width: "100%", padding: "14px 0", marginTop: 16, background: "transparent",
+                border: "none", borderBottom: "1px solid rgba(186,174,153,0.3)",
+                fontFamily: "'Cormorant', serif", fontSize: 16, color: c.warm,
+                outline: "none", boxSizing: "border-box", appearance: "none",
+              }}>
+                <option value="">Select Event Type</option>
+                <option>Wedding</option>
+                <option>Quinceañera</option>
+                <option>Corporate</option>
+                <option>Special Event</option>
+              </select>
+
+              <textarea placeholder="Tell us about your vision..." rows={3} style={{
+                width: "100%", padding: "14px 0", marginTop: 16, background: "transparent",
+                border: "none", borderBottom: "1px solid rgba(186,174,153,0.3)",
+                fontFamily: "'Cormorant', serif", fontSize: 16, color: c.cream,
+                outline: "none", resize: "none", boxSizing: "border-box", transition: "border-color 0.3s",
+              }}
+                onFocus={e => e.target.style.borderBottomColor = c.gold}
+                onBlur={e => e.target.style.borderBottomColor = "rgba(186,174,153,0.3)"}
+              />
+
+              <button style={{
+                width: "100%", padding: 16, marginTop: 36, border: "none",
+                background: c.gold, color: c.wine,
+                fontFamily: "'Cormorant', serif", fontSize: 14, letterSpacing: 3,
+                textTransform: "uppercase", fontWeight: 600, cursor: "pointer",
+                transition: "all 0.3s",
+              }}
+                onMouseEnter={e => { e.target.style.background = c.cream; }}
+                onMouseLeave={e => { e.target.style.background = c.gold; }}
+              >Send Request</button>
+            </div>
+          </FadeIn>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// FOOTER
+function SiteFooter() {
+  return (
+    <footer style={{
+      background: c.ink, padding: "48px clamp(24px, 5vw, 60px)",
+      borderTop: "1px solid rgba(186,174,153,0.1)",
+    }}>
+      <div style={{
+        maxWidth: 1300, margin: "0 auto",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        flexWrap: "wrap", gap: 16,
+      }}>
+        <a href="#top" style={{ textDecoration: "none", display: "flex", alignItems: "baseline", gap: 6 }}>
+          <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, color: c.gold, fontStyle: "italic" }}>P</span>
+          <span style={{ fontFamily: "'Cormorant', serif", fontSize: 12, letterSpacing: 4, textTransform: "uppercase", color: c.warm }}>apa's Bistro</span>
+        </a>
+        <span style={{ fontFamily: "'Cormorant', serif", fontSize: 13, color: "rgba(236,230,217,0.3)", letterSpacing: 1 }}>
+          © 2026 Papa's Bistro Catering · All rights reserved
+        </span>
+      </div>
+    </footer>
+  );
+}
+
+// APP
+function App() {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const fn = () => setPast(window.scrollY > 80);
+    window.addEventListener("scroll", fn);
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+
+  return (
+    <React.Fragment>
+      <style>{`
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
+        body { overflow-x:hidden; background:${c.ink}; }
+        section[id] { scroll-margin-top:70px; }
+        ::selection { background:rgba(186,174,153,0.3); }
+        input::placeholder, textarea::placeholder { color: rgba(200,190,172,0.5); }
+        .h-scroll::-webkit-scrollbar { display:none; }
+
+        @keyframes marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+
+        @media(max-width:900px) {
+          .split-grid { grid-template-columns:1fr !important; }
+          .events-grid { grid-template-columns:1fr !important; }
+          .event-card-offset { margin-top:0 !important; }
+          .reach-grid { grid-template-columns:1fr !important; }
+          .masonry-grid { columns:2 !important; }
+          .desk-nav { display:none !important; }
+          .mob-toggle { display:block !important; }
+          .side-text { display:none !important; }
+          .form-2col { grid-template-columns:1fr !important; }
+        }
+        @media(min-width:901px) {
+          .mob-toggle { display:none !important; }
+        }
+        @media(max-width:550px) {
+          .masonry-grid { columns:1 !important; }
+        }
+      `}</style>
+
+      <TopNav past={past} />
+      <HeroSection />
+      <StorySection />
+      <EventsSection />
+      <CuisineSection />
+      <TestimonialBand />
+      <MomentsSection />
+      <ReachSection />
+      <SiteFooter />
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
